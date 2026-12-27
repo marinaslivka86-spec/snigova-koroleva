@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Снігова королева — Королівське перевтілення</title>
+<style>
+:root{--blue:#123b91;--ice:#bceaff}
+*{box-sizing:border-box}
+body{margin:0;background:#eaf7ff;color:var(--blue);font-family:"Trebuchet MS",Arial,sans-serif;overflow:hidden}
+#app{width:min(100vw,calc((100svh - 12px)*16/9));height:100svh;margin:0 auto;padding:6px;display:flex;flex-direction:column;justify-content:center}
+.scene{position:relative;width:100%;aspect-ratio:16/9;min-height:0;height:min(calc(100svh - 42px),calc((100vw - 12px)*9/16));overflow:hidden;border:2px solid #9bd6fa;border-radius:16px;background:#c8eaff url("images/фон.jpg") center/cover no-repeat;isolation:isolate;box-shadow:0 8px 28px #225c8c22}
+.scene:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#eaf8ff12,#eaf8ff05 60%,#fff2);z-index:0}
+.top{position:absolute;z-index:8;top:1.7%;left:2%;right:2%;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.plate{border:3px ridge #9bdcff;border-radius:28px;background:linear-gradient(#fff,#e8f8ff);box-shadow:0 3px 10px #1e5d9655,inset 0 0 0 2px white;font-weight:1000;color:#102e91;padding:7px 14px;white-space:nowrap}
+.level{font-size:clamp(11px,2vw,23px)}.score{font-size:clamp(11px,2vw,23px)}.score b{font-size:1.35em;color:#e71982}
+.eqbox{position:absolute;z-index:7;top:8.5%;left:50%;transform:translateX(-50%);width:31%;min-width:220px;padding:7px 10px;text-align:center;border:5px ridge #9bdcff;border-radius:30px;background:linear-gradient(#fff,#e7f8ff);box-shadow:0 4px 12px #205d9955,inset 0 0 0 2px white}
+.eq{font-size:clamp(35px,6vw,68px);line-height:1.16;font-weight:1000;letter-spacing:2px;color:#111c9b;text-shadow:0 2px white}
+.hint{position:absolute;z-index:7;top:25%;left:50%;transform:translateX(-50%);padding:7px 20px;border:4px ridge #a4ddff;border-radius:28px;background:linear-gradient(#fff,#e9f9ff);box-shadow:0 3px 10px #235f9b55;font-size:clamp(12px,2.2vw,25px);font-weight:1000;white-space:nowrap;color:#142e91}
+.queen{position:absolute;z-index:3;left:1%;bottom:1%;width:31%;height:80%;display:flex;align-items:end;justify-content:center;pointer-events:none}
+.queen img{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 5px 7px #1b4e8055)}
+.lane{display:none}
+.answer{position:absolute;z-index:5;top:38%;left:var(--x);width:clamp(128px,17.5%,205px);aspect-ratio:1;transform:translateX(-50%);border:0;padding:0;background:transparent;cursor:pointer;touch-action:manipulation;filter:drop-shadow(0 5px 6px #125b9a88)}
+.answer img{display:block;width:100%;height:100%;object-fit:contain;background:transparent}
+.answer strong{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#10209a;font-family:"Arial Black",Arial,sans-serif;font-size:clamp(48px,6vw,76px);font-weight:1000;letter-spacing:-2px;line-height:1;white-space:nowrap;-webkit-text-stroke:2px white;text-shadow:0 2px 2px white,0 0 6px white}
+.answer.wrong{filter:drop-shadow(0 0 15px #ff3783);animation:shake .22s 2}
+@keyframes shake{25%{margin-left:-5px}75%{margin-left:5px}}
+.feedback{position:absolute;z-index:9;top:31%;left:50%;transform:translateX(-50%);padding:8px 20px;border:3px solid white;border-radius:30px;background:#fff;box-shadow:0 4px 12px #205d9955;font-size:clamp(14px,2vw,22px);font-weight:1000;white-space:nowrap;opacity:0;pointer-events:none}
+.feedback.show{opacity:1}
+.snow{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.snow i{position:absolute;top:-10px;width:4px;height:4px;border-radius:50%;background:white;box-shadow:0 0 6px white;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(560px)}}
+.gift{position:absolute;z-index:10;left:32%;top:25%;width:36%;height:52%;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none}
+.gift img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 0 18px white)}
+.gift.show{animation:gift 3.4s cubic-bezier(.2,.75,.25,1) forwards}
+/* Для сукні зберігаємо погоджений розмір: вона летить до центру королеви без зменшення. */
+.gift.dress-gift.show{animation:dressGift 3.4s cubic-bezier(.2,.75,.25,1) forwards}
+@keyframes dressGift{
+  0%{opacity:0;transform:translate(0,0) scale(1) rotate(-5deg)}
+  12%{opacity:1;transform:translate(0,0) scale(1) rotate(2deg)}
+  27%{opacity:1;transform:translate(0,0) scale(1) rotate(0)}
+  82%{opacity:1;transform:translate(var(--tx,-95%),var(--ty,12%)) scale(1) rotate(0)}
+  92%{opacity:1;transform:translate(var(--tx,-95%),var(--ty,12%)) scale(1) rotate(0)}
+  100%{opacity:0;transform:translate(var(--tx,-95%),var(--ty,12%)) scale(1) rotate(0)}
+}
+/* Подарунок летить до відповідної частини королеви; фінальна позиція не праворуч від неї. */
+@keyframes gift{0%{opacity:0;transform:translate(0,0) scale(.22) rotate(-8deg)}14%{opacity:1;transform:translate(0,0) scale(1.08) rotate(3deg)}25%{opacity:1;transform:translate(0,0) scale(1)}78%{opacity:1;transform:translate(var(--tx,-95%),var(--ty,0%)) scale(.48) rotate(0)}91%{opacity:1;transform:translate(var(--tx,-95%),var(--ty,0%)) scale(.48)}100%{opacity:0;transform:translate(var(--tx,-95%),var(--ty,0%)) scale(.48)}}
+.flash{position:absolute;z-index:9;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 22% 58%,#fff 0,#dff8ffb8 22%,transparent 52%)}
+.flash.show{animation:flash .65s ease-out}
+@keyframes flash{25%{opacity:1}100%{opacity:0}}
+.cover{position:absolute;z-index:12;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:0 18px 5%;background:url("images/фон2.png") center/100% 100% no-repeat}
+.cover h1{font-size:clamp(30px,5vw,58px);line-height:1.05;margin:8px 0;color:#12358e;text-shadow:0 3px white,0 5px #9bcbed;font-weight:1000}
+.cover p{font-size:clamp(13px,1.8vw,19px);font-weight:800;max-width:570px;color:#194d83;margin:12px 0 20px}
+.action{position:relative;transform:translateX(6.5%);padding:15px 38px;border:5px ridge #9ee5ff;border-radius:34px;background:linear-gradient(180deg,#ffffff 0%,#dff8ff 18%,#75caff 48%,#2388d5 52%,#d9f6ff 88%,#ffffff 100%);font-size:clamp(16px,2.1vw,23px);letter-spacing:.7px;font-weight:1000;color:#12358e;text-shadow:0 1px white,0 0 5px #fff;box-shadow:0 5px 0 #14599b,0 0 0 4px #d7f5ff,0 0 20px 7px #75d6ff99,inset 0 2px 5px white;cursor:pointer;transition:transform .15s,filter .15s}.action:before,.action:after{content:"✧";position:absolute;top:50%;transform:translateY(-50%);font-size:1.25em;color:#fff;text-shadow:0 0 8px #fff}.action:before{left:12px}.action:after{right:12px}.action:hover{filter:brightness(1.08) drop-shadow(0 0 8px #8be3ff);transform:translateY(-2px)}
+.action:active{transform:translateY(3px);box-shadow:0 2px 0 #438cc5}
+.finish{display:none;justify-content:center;padding:0;background:#b9e7ff url("images/екран_завершення.png") center/100% 100% no-repeat}.restart-hit{position:absolute;left:32%;top:70%;width:50%;height:22%;border:0;background:transparent;cursor:pointer;border-radius:40px}.restart-hit:focus-visible{outline:5px solid #fff;outline-offset:-8px}
+.status{display:none}
+
+/* Другий рівень: окрема сцена, не змінює оформлення першого рівня. */
+.go-level2{position:absolute;right:2.5%;left:auto;top:4%;width:32%;min-height:11%;border:4px ridge #a8e8ff;border-radius:28px;background:linear-gradient(#fff,#b9edff 45%,#3b9ee8 55%,#e9fbff);color:#12358e;font-weight:1000;font-size:clamp(13px,2vw,23px);text-shadow:0 1px white;box-shadow:0 4px 0 #155b9c,0 0 18px #8be4ff;cursor:pointer;z-index:20}
+.level2{position:absolute;inset:0;z-index:14;background:#1766bb url("images/фон3.png") center/100% 100% no-repeat;overflow:hidden}
+.level2[hidden],.l2-final[hidden]{display:none}
+.l2-queen{position:absolute;z-index:3;left:0.5%;bottom:1%;width:23%;height:83%;display:flex;align-items:end;justify-content:center;pointer-events:none}
+.l2-queen img{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 8px #063a8055)}
+.l2-equation{position:absolute;z-index:8;top:1.5%;left:50%;transform:translateX(-50%);width:31%;height:14%;min-width:220px;display:flex;align-items:center;justify-content:center;gap:3%;border:5px ridge #a9e5ff;border-radius:28px;background:linear-gradient(180deg,#fff 0%,#e7f8ff 60%,#b9eaff 100%);box-shadow:0 4px 14px #063d9a88,inset 0 0 0 3px white;color:#092caa;font-family:"Arial Black",Arial,sans-serif;font-size:clamp(36px,6vw,76px);font-weight:1000;text-shadow:0 2px #fff,0 4px 2px #7ab7ed}
+.l2-equation span:not(.l2-slot){color:#092b9f;-webkit-text-stroke:2px #fff;text-shadow:0 2px 0 #fff,0 4px 0 #78b8f2,0 6px 8px #052b7a;filter:drop-shadow(0 2px 2px #fff)}
+.l2-slot{width:23%;height:82%;display:flex;align-items:center;justify-content:center;border:5px solid #102f9b;border-radius:12px;background:linear-gradient(#e8f8ff,#fff);box-shadow:inset 0 0 9px #5da9e9,0 2px 3px #fff;color:#153bb7;font-size:.8em}
+.l2-score{position:absolute;z-index:9;right:1.5%;top:1.5%;padding:8px 18px;border:4px ridge #a9e5ff;border-radius:24px;background:linear-gradient(#fff,#d8f3ff);box-shadow:0 3px 10px #06428a77;color:#102e91;font-size:clamp(12px,2vw,24px);font-weight:1000;white-space:nowrap}
+.l2-score b{color:#092fae}
+.l2-hint{position:absolute;z-index:8;top:16%;left:50%;transform:translateX(-50%);padding:6px 18px;border:3px solid #e9faff;border-radius:22px;background:#dff6ffed;color:#10348f;font-weight:1000;font-size:clamp(12px,1.7vw,20px);box-shadow:0 2px 8px #0c438855;white-space:nowrap}
+.l2-snowflakes{position:absolute;z-index:7;left:28%;top:21%;width:46%;height:24%;display:flex;align-items:center;justify-content:space-between;gap:1%;pointer-events:none}
+.l2-hit{position:relative;flex:1 1 0;height:100%;min-width:0;border:0;padding:0;appearance:none;background-color:transparent;background-image:url("images/сніжинки_знаки.png");background-repeat:no-repeat;background-size:300% 100%;cursor:pointer;pointer-events:auto;touch-action:manipulation;filter:drop-shadow(0 4px 6px #063d9a88);transition:filter .2s,opacity .2s}
+.l2-hit:nth-of-type(1){background-position:left center}.l2-hit:nth-of-type(2){background-position:center center}.l2-hit:nth-of-type(3){background-position:right center}
+.l2-hit:hover{filter:brightness(1.12) drop-shadow(0 0 10px #fff)}
+.l2-hit.used{opacity:.42;filter:grayscale(.35);cursor:default}
+.l2-hit:focus-visible{outline:4px dashed white;outline-offset:-8px;border-radius:50%}
+.l2-flying-sign{position:absolute;z-index:18;width:10%;height:18%;background-image:url("images/сніжинки_знаки.png");background-size:300% 100%;background-repeat:no-repeat;pointer-events:none;filter:drop-shadow(0 0 12px white)}
+.l2-hit:focus-visible{outline:4px dashed white;outline-offset:-8px;border-radius:50%}
+.l2-items{position:absolute;inset:0;z-index:4;pointer-events:none}
+.l2-table-state{position:absolute;left:23%;bottom:0;width:59%;height:53%;object-fit:contain;object-position:center bottom;opacity:0;transition:opacity .55s ease;filter:drop-shadow(0 5px 9px #123c7755)}
+.l2-table-state[hidden]{display:none}
+.l2-table-state.show{opacity:1}
+/* Кожен стан — готова цілісна ілюстрація столу. Зображення не складаються шарами. Повідомлень поверх столу немає. */
+.l2-hit.wrong{animation:l2wrong .28s ease}
+@keyframes l2wrong{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.l2-start{position:absolute;z-index:20;inset:0;background:#1766bb url("images/vikno_chastuvannya.webp") center/100% 100% no-repeat}
+.l2-start[hidden]{display:none}
+.l2-start-card{position:absolute;inset:0;pointer-events:none}
+.l2-start .action{position:absolute;left:43%;top:81%;width:39%;height:16%;padding:0;border:0;border-radius:30px;background:transparent;box-shadow:none;color:transparent;text-shadow:none;cursor:pointer;pointer-events:auto;font-size:0}
+.l2-start .action:focus-visible{outline:5px dashed white;outline-offset:-8px}
+.l2-next{position:absolute;z-index:22;right:1.5%;top:10%;width:min(24%,300px);min-height:8%;padding:11px 16px;border:5px ridge #e7bd55;border-radius:30px;background:linear-gradient(180deg,#fffef3 0%,#d9f5ff 20%,#69c5f5 48%,#1267c5 58%,#0645a8 100%);color:#fff;font-size:clamp(14px,1.8vw,22px);font-weight:1000;letter-spacing:.4px;text-shadow:0 2px 2px #082b83,0 0 7px #fff;box-shadow:0 5px 0 #083c91,0 0 0 3px #fff2c4,0 0 20px 7px #7adfff88,inset 0 2px 5px #fff;cursor:pointer;touch-action:manipulation}
+.l2-next[hidden]{display:none}.l2-next:focus-visible{outline:5px dashed white;outline-offset:4px}.l2-next:active{transform:translateY(3px);box-shadow:0 2px 0 #104c92,0 0 18px #b9efff}
+.l2-final{position:absolute;inset:0;z-index:30;background:#1766bb url("images/final_chastuvannya.webp") center/100% 100% no-repeat}
+.final-action{position:absolute;top:80%;height:17%;border:0;border-radius:34px;background:transparent;cursor:pointer;touch-action:manipulation}
+.final-replay{left:16%;width:34%}
+.final-home{left:51%;width:35%}
+.final-action:focus-visible{outline:5px dashed white;outline-offset:-8px}
+@media(max-width:650px){
+ .go-level2{right:2%;left:auto;width:42%;top:3%;font-size:11px;padding:8px 10px}
+ .level2{background-size:cover}
+ .l2-queen{width:24%;height:55%}
+ .l2-equation{top:2%;width:48%;height:12%;min-width:0;font-size:clamp(30px,8vw,46px)}
+ .l2-score{top:15%;right:2%;font-size:10px;padding:5px 8px}
+ .l2-hint{top:15%;left:34%;font-size:10px}
+ .l2-snowflakes{left:24%;top:27%;width:54%;height:19%}
+ .l2-start .action{left:42%;top:80%;width:42%;height:17%}
+ .final-action{top:80%;height:17%}
+ .l2-next{top:23%;right:2%;width:27%;min-height:7%;font-size:11px;padding:7px 8px}
+ .l2-table-state{left:21%;bottom:0;width:64%;height:50%;object-position:center bottom}
+}
+\n@media(max-width:650px){body{overflow:auto}#app{width:100%;height:auto;min-height:100svh;padding:5px}.scene{aspect-ratio:4/5;height:auto;min-height:540px}.top{top:1.5%;left:1%;right:1%;gap:4px}.plate{padding:6px 8px}.level,.score{font-size:10px}.eqbox{top:10%;width:43%;min-width:170px}.eq{font-size:clamp(31px,8vw,47px)}.hint{top:26%;font-size:12px;padding:6px 10px}.queen{width:31%;height:47%;left:0}.answer{width:clamp(88px,22vw,122px);top:39%}.answer strong{font-size:clamp(38px,9vw,55px);-webkit-text-stroke:1.5px white}.gift{top:38%;left:28%;width:44%;height:37%}.action{padding:12px 32px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){.snow i{animation-duration:20s!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <main class="scene" id="scene">
+  <div class="snow" id="snow"></div>
+  <header class="top" id="top" hidden>
+   <div class="plate level">❄ Королівське перевтілення</div>
+   <div class="plate score">Правильно: <b id="score">0</b> із 8</div>
+  </header>
+  <div class="eqbox" id="eqbox" hidden><div class="eq" id="equation">8 − 1 = ?</div></div>
+  <div class="hint" id="hint" hidden>Знайди правильну відповідь!</div>
+  <div class="queen"><img id="queen" src="images/королева1.png" alt="Снігова королева"></div>
+  <div id="answers"></div>
+  <div class="feedback" id="feedback" role="status">Спробуй ще!</div>
+  <div class="gift" id="gift"><img id="giftImage" alt="Подарунок"></div>
+  <div class="flash" id="flash"></div>
+  <section id="level2" class="level2" aria-label="Другий рівень Святкове частування" hidden>
+   <div class="l2-queen"><img src="images/королева_рівень2.png" alt="Снігова королева"></div>
+   <div class="l2-equation" aria-live="polite"><span id="l2a">7</span><span class="l2-slot">?</span><span id="l2b">4</span></div>
+   <div class="l2-score">Правильно: <b id="l2score">0</b> із 9</div>
+   <div class="l2-hint" id="l2hint">Встав пропущений знак</div>
+   <div class="l2-snowflakes" aria-label="Обери знак порівняння">
+    <button class="l2-hit" data-sign=">" aria-label="Більше"></button>
+    <button class="l2-hit" data-sign="=" aria-label="Дорівнює"></button>
+    <button class="l2-hit" data-sign="<" aria-label="Менше"></button>
+   </div>
+   <div class="l2-items" id="l2items">
+    <img class="l2-table-state" id="l2tableState" src="images/stil1.webp" alt="Святковий стіл, що поступово сервірується" hidden>
+   </div>
+   <button class="l2-next" id="l2next" hidden>НАСТУПНЕ ЗАВДАННЯ ❄</button>
+   <div class="l2-start" id="l2start" aria-label="Вступ до чарівного зимового частування">
+    <div class="l2-start-card">
+     <button class="action" id="beginL2" aria-label="Почати чаювання">ПОЧАТИ ЧАЮВАННЯ</button>
+    </div>
+   </div>
+  </section>
+  <section class="l2-final" id="l2final" hidden aria-label="Чаювання вдалося">
+   <button class="final-action final-replay" id="replayL2" aria-label="Зіграти ще раз"></button>
+   <button class="final-action final-home" id="restartAll" aria-label="Повернутися на початок"></button>
+  </section>
+  <section class="cover" id="intro">
+   <button class="action" id="start">ПОЧАТИ ГРУ</button>
+  </section>
+  <section class="cover finish" id="finish" aria-label="Королева готова до зустрічі гостей">
+   <button class="restart-hit" id="restart" aria-label="Почати спочатку"></button>
+   <button class="go-level2" id="goLevel2">РІВЕНЬ 2: СВЯТКОВЕ ЧАСТУВАННЯ</button>
+  </section>
+ </main>
+ <div class="status"><strong id="status">Допоможи королеві зібрати святковий образ!</strong><span>Рівень 1 · 8 завдань</span></div>
+</div>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const prizeFiles=[
+ "подарунок_сукня.png","подарунок_намисто.png","подарунок_сережки.png",
+ "подарунок_перстень.png","подарунок_браслети.png","подарунок_корона.png",
+ "подарунок_туфлі.png","подарунок_манто.png"
+];
+const prizeNames=["Сукня","Намисто і шарф","Сережки","Перстень","Браслети","Корона","Туфлі","Манто"];
+const frameFiles=Array.from({length:9},(_,i)=>`королева${i+1}.png`);
+const centers=["38%","56%","74%"];
+let tasks=[],step=0,score=0,locked=false,running=false,raf=0,timers=[],lastFirst="";
+function later(fn,ms){const id=setTimeout(fn,ms);timers.push(id);return id}
+function clearAll(){timers.forEach(clearTimeout);timers=[];if(raf)cancelAnimationFrame(raf);raf=0}
+function makePool(){
+ const pool=[];
+ for(let a=2;a<=9;a++)for(let b=2;b<=9;b++)if(a+b<=10)pool.push({q:`${a} + ${b}`,v:a+b,key:`+${Math.min(a,b)}-${Math.max(a,b)}`});
+ for(let a=2;a<=10;a++)for(let b=1;b<a;b++)pool.push({q:`${a} − ${b}`,v:a-b,key:`-${a}-${b}`});
+ const seen=new Set();return pool.filter(t=>!seen.has(t.key)&&seen.add(t.key));
+}
+function createTasks(){
+ const pool=makePool(),result=[],usedResults=new Set();
+ while(result.length<8){const t=pool[Math.floor(Math.random()*pool.length)];if(!usedResults.has(t.v)){result.push(t);usedResults.add(t.v)}}
+ if(lastFirst&&result[0].q===lastFirst){const alternate=pool.find(t=>!usedResults.has(t.v));if(alternate)result[0]=alternate}
+ lastFirst=result[0].q;return result;
+}
+function choicesFor(correct){
+ const vals=[correct];while(vals.length<3){const n=1+Math.floor(Math.random()*10);if(!vals.includes(n))vals.push(n)}
+ for(let i=vals.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[vals[i],vals[j]]=[vals[j],vals[i]]}
+ return vals;
+}
+function makeSnow(){
+ const layer=$("snow");layer.innerHTML="";
+ for(let i=0;i<27;i++){const dot=document.createElement("i");dot.style.left=Math.random()*100+"%";dot.style.animationDuration=(6+Math.random()*8)+"s";dot.style.animationDelay=(-Math.random()*12)+"s";dot.style.opacity=.25+Math.random()*.65;layer.append(dot)}
+}
+function showQuestion(){
+ $("equation").textContent=tasks[step].q+" = ?";
+ $("score").textContent=score;$("answers").innerHTML="";
+ choicesFor(tasks[step].v).forEach((value,i)=>{
+  const button=document.createElement("button");button.className="answer";button.style.setProperty("--x",centers[i]);
+  button.setAttribute("aria-label","Відповідь "+value);
+  const image=document.createElement("img");image.src="images/сніжинка.png";image.alt="";
+  const number=document.createElement("strong");number.textContent=value;
+  button.append(image,number);button.addEventListener("click",()=>choose(value,button));$("answers").append(button);
+ });
+ animateFlakes();$("status").textContent="Лови сніжинку з правильною відповіддю!";
+}
+function animateFlakes(){
+ if(raf)cancelAnimationFrame(raf);const start=performance.now(),els=[...$("answers").children];
+ function tick(now){if(!running||locked)return;els.forEach((el)=>{let p=((now-start)%12000)/12000;if(p<0)p+=1;el.style.top=(38+p*48)+"%"});raf=requestAnimationFrame(tick)}
+ raf=requestAnimationFrame(tick);
+}
+function choose(value,button){
+ if(!running||locked)return;
+ if(value!==tasks[step].v){button.classList.add("wrong");$("feedback").classList.add("show");later(()=>{button.classList.remove("wrong");$("feedback").classList.remove("show")},750);return}
+ locked=true;if(raf)cancelAnimationFrame(raf);score++;$("score").textContent=score;
+ [...$("answers").children].forEach(el=>el.disabled=true);
+ $("status").textContent="Чарівна примірка: "+prizeNames[step]+"!";
+ $("giftImage").src="images/"+prizeFiles[step];
+ // Кінцева точка подарунка на фігурі королеви: обличчя/вуха, шия, тулуб, руки, голова або ноги.
+ const targets=[[-95,12],[-95,-22],[-95,-40],[-95,-5],[-95,-2],[-95,-58],[-95,63],[-95,-4]];
+ const [tx,ty]=targets[step];$("gift").style.setProperty("--tx",tx+"%");$("gift").style.setProperty("--ty",ty+"%");
+ $("gift").classList.toggle("dress-gift",step===0);
+ $("gift").classList.remove("show");void $("gift").offsetWidth;$("gift").classList.add("show");
+ // Кадр з новим предметом замінює подарунок у момент його прибуття до королеви.
+ later(()=>{$("flash").classList.remove("show");void $("flash").offsetWidth;$("flash").classList.add("show");$("queen").src="images/"+frameFiles[step+1]},3100);
+ later(()=>{step++;if(step===8)finish();else{locked=false;showQuestion()}},3700);
+}
+function start(){
+ clearAll();$("goLevel2").style.display="none";$("queen").parentElement.style.display="";$("scene").style.backgroundImage='url("images/фон.jpg")';$("level2").hidden=true;$("l2final").hidden=true;step=0;score=0;locked=false;running=true;tasks=createTasks();
+ $("intro").style.display="none";$("finish").style.display="none";$("top").hidden=false;$("eqbox").hidden=false;$("hint").hidden=false;
+ $("queen").src="images/королева1.png";$("gift").classList.remove("show");showQuestion();
+}
+function finish(){
+ running=false;locked=true;if(raf)cancelAnimationFrame(raf);$("answers").innerHTML="";$("finish").style.display="flex";$("goLevel2").style.display="block";$("status").textContent="Перший рівень завершено!";
+}
+let l2Pairs=[],l2Index=0,l2Score=0,l2Locked=false,l2Started=false,l2LastFirst="";
+function makeL2Tasks(){
+ const all=[];
+ for(let a=1;a<=10;a++)for(let b=a;b<=10;b++){
+  const key=a+"-"+b;
+  if(a===b)all.push({a,b,sign:"=",key});
+  else{
+   all.push({a,b,sign:"<",key});
+   all.push({a:b,b:a,sign:">",key});
+  }
+ }
+ const bySign={">":all.filter(x=>x.sign===">"),"<":all.filter(x=>x.sign==="<"),"=":all.filter(x=>x.sign==="=")};
+ const result=[];
+ // Ensure all three comparison signs occur; fill the remaining six with unique unordered pairs.
+ for(const sign of [">","=","<"]){const pool=bySign[sign];result.push(pool[Math.floor(Math.random()*pool.length)])}
+ const remaining=[];
+ for(let a=1;a<=10;a++)for(let b=a;b<=10;b++){
+  const key=a+"-"+b;if(result.some(y=>y.key===key))continue;
+  if(a===b)remaining.push({a,b,sign:"=",key});
+  else if(Math.random()<.5)remaining.push({a,b,sign:"<",key});
+  else remaining.push({a:b,b:a,sign:">",key});
+ }
+ while(result.length<9){const idx=Math.floor(Math.random()*remaining.length);result.push(remaining.splice(idx,1)[0])}
+ for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]]}
+ if(l2LastFirst && result[0].key===l2LastFirst){[result[0],result[1]]=[result[1],result[0]]}
+ l2LastFirst=result[0].key;return result;
+}
+function showL2Question(){
+ $("l2next").hidden=true;
+ document.querySelectorAll(".l2-hit").forEach(btn=>{btn.disabled=false;btn.classList.remove("used")});
+ document.querySelector(".l2-slot").textContent="?";
+ const q=l2Pairs[l2Index];$("l2a").textContent=q.a;$("l2b").textContent=q.b;
+ $("l2score").textContent=l2Score;
+ $("l2hint").textContent="Встав пропущений знак";
+}
+function startL2(){
+ l2Pairs=makeL2Tasks();l2Index=0;l2Score=0;l2Locked=false;l2Started=true;
+ $("l2start").hidden=true;$("l2tableState").hidden=true;$("l2tableState").classList.remove("show");$("l2tableState").src="images/stil1.webp";
+ $("l2score").textContent="0";showL2Question();
+}
+function answerL2(sign,button){
+ if(!l2Started||l2Locked)return;
+ const q=l2Pairs[l2Index];
+ if(sign!==q.sign){
+  button.classList.remove("wrong");void button.offsetWidth;button.classList.add("wrong");
+  later(()=>button.classList.remove("wrong"),350);return;
+ }
+ l2Locked=true;
+ const slot=document.querySelector(".l2-slot");
+ const sceneRect=$("level2").getBoundingClientRect();
+ const from=button.getBoundingClientRect(),to=slot.getBoundingClientRect();
+ const flyer=document.createElement("div");flyer.className="l2-flying-sign";
+ const index=sign===">"?0:sign==="="?1:2;
+ flyer.style.backgroundPosition=["left center","center center","right center"][index];
+ flyer.style.left=(from.left-sceneRect.left)+"px";flyer.style.top=(from.top-sceneRect.top)+"px";
+ flyer.style.width=from.width+"px";flyer.style.height=from.height+"px";$("level2").append(flyer);
+ const dx=(to.left+to.width/2)-(from.left+from.width/2),dy=(to.top+to.height/2)-(from.top+from.height/2);
+ const animation=flyer.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${dx}px,${dy}px) scale(.42)`,opacity:.15}],{duration:720,easing:"cubic-bezier(.2,.8,.25,1)",fill:"forwards"});
+ animation.onfinish=()=>{
+  flyer.remove();slot.textContent=sign;button.classList.add("used");button.disabled=true;
+  l2Score++;$("l2score").textContent=l2Score;
+  const tableState=$("l2tableState");
+  tableState.classList.remove("show");
+  tableState.src="images/stil"+(l2Index+1)+".webp";
+  tableState.hidden=false;
+  requestAnimationFrame(()=>tableState.classList.add("show"));
+  $("l2next").hidden=false;
+  $("l2next").focus({preventScroll:true});
+ };
+}
+function nextL2Question(){
+ if(!l2Started||!l2Locked)return;
+ $("l2next").hidden=true;
+ l2Index++;
+ if(l2Index>=9){$("level2").hidden=true;$("l2final").hidden=false;l2Started=false}
+ else{l2Locked=false;showL2Question()}
+}
+function enterL2(){
+ clearAll();$("finish").style.display="none";$("intro").style.display="none";
+ $("top").hidden=true;$("eqbox").hidden=true;$("hint").hidden=true;$("queen").parentElement.style.display="none";
+ $("answers").innerHTML="";$("gift").classList.remove("show");$("scene").style.backgroundImage='url("images/фон3.png")';
+ $("level2").hidden=false;$("l2final").hidden=true;$("l2start").hidden=false;$("l2next").hidden=true;
+ $("l2tableState").hidden=true;$("l2tableState").classList.remove("show");$("l2tableState").src="images/stil1.webp";
+ l2Started=false;
+}
+function restartEverything(){
+ clearAll();$("l2final").hidden=true;$("level2").hidden=true;$("queen").parentElement.style.display="";
+ $("scene").style.backgroundImage='url("images/фон.jpg")';$("goLevel2").style.display="none";start();
+}
+function replayL2(){
+ enterL2();
+ startL2();
+}
+$("start").addEventListener("click",start);$("restart").addEventListener("click",start);
+$("goLevel2").addEventListener("click",enterL2);
+$("beginL2").addEventListener("click",startL2);
+$("l2next").addEventListener("click",nextL2Question);
+document.querySelectorAll(".l2-hit").forEach(btn=>btn.addEventListener("click",()=>answerL2(btn.dataset.sign,btn)));
+$("restartAll").addEventListener("click",restartEverything);
+$("replayL2").addEventListener("click",replayL2);
+makeSnow();
+// Preload the local assets so that frame changes are smooth.
+[...frameFiles,...prizeFiles,"сніжинка.png","фон.jpg","фон2.png","vikno_chastuvannya.webp","final_chastuvannya.webp",...Array.from({length:9},(_,i)=>`stil${i+1}.webp`)].forEach(file=>{const img=new Image();img.src="images/"+file});
+})();
+</script>
+</body>
+</html>
